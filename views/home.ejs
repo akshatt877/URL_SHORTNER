@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>URL Shortener</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 40px;
+        max-width: 500px;
+        width: 100%;
+      }
+
+      h1 {
+        text-align: center;
+        color: #333;
+        margin-bottom: 10px;
+        font-size: 2.5em;
+      }
+
+      .subtitle {
+        text-align: center;
+        color: #666;
+        margin-bottom: 30px;
+        font-size: 1em;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        color: #333;
+        font-weight: 600;
+        font-size: 0.95em;
+      }
+
+      input[type="url"],
+      input[type="text"] {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 1em;
+        transition: all 0.3s ease;
+      }
+
+      input[type="url"]:focus,
+      input[type="text"]:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      button {
+        width: 100%;
+        padding: 13px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1.1em;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        margin-top: 10px;
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      .result-section {
+        margin-top: 30px;
+        padding-top: 30px;
+        border-top: 2px solid #eee;
+        display: none;
+      }
+
+      .result-section.show {
+        display: block;
+      }
+
+      .result-label {
+        color: #666;
+        font-size: 0.9em;
+        margin-bottom: 8px;
+      }
+
+      .short-url-display {
+        background: #f5f5f5;
+        padding: 15px;
+        border-radius: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .short-url-link {
+        color: #667eea;
+        font-weight: 600;
+        word-break: break-all;
+        flex: 1;
+      }
+
+      .copy-btn {
+        background: #667eea;
+        color: white;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.9em;
+        white-space: nowrap;
+        transition: all 0.3s ease;
+      }
+
+      .copy-btn:hover {
+        background: #764ba2;
+      }
+
+      .error-message {
+        color: #e74c3c;
+        padding: 12px;
+        background: #fadbd8;
+        border-left: 4px solid #e74c3c;
+        border-radius: 4px;
+        margin-top: 15px;
+        display: none;
+      }
+
+      .error-message.show {
+        display: block;
+      }
+
+      .success-message {
+        color: #27ae60;
+        padding: 12px;
+        background: #d5f4e6;
+        border-left: 4px solid #27ae60;
+        border-radius: 4px;
+        margin-top: 15px;
+        display: none;
+      }
+
+      .success-message.show {
+        display: block;
+      }
+
+      .loading {
+        display: none;
+        text-align: center;
+        margin: 15px 0;
+      }
+
+      .loading.show {
+        display: block;
+      }
+
+      .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔗 URL Shortener</h1>
+      <p class="subtitle">Shorten your long URLs instantly</p>
+
+      <form id="urlForm">
+        <div class="form-group">
+          <label for="longUrl">Enter Your Long URL:</label>
+          <input
+            type="url"
+            id="longUrl"
+            placeholder="https://example.com/very/long/url"
+            required
+          />
+        </div>
+
+        <button type="submit">Shorten URL</button>
+
+        <div class="loading" id="loading">
+          <div class="spinner"></div>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+        <div class="success-message" id="successMessage"></div>
+      </form>
+
+      <div class="result-section" id="resultSection">
+        <p class="result-label">Your Short URL:</p>
+        <div class="short-url-display">
+          <a id="shortUrlLink" class="short-url-link" target="_blank"></a>
+          <button class="copy-btn" onclick="copyToClipboard()">Copy</button>
+        </div>
+      </div>
+
+      <!-- Analytics Section -->
+      <div
+        style="margin-top: 40px; padding-top: 40px; border-top: 2px solid #eee"
+      >
+        <h2
+          style="
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+          "
+        >
+          📊 Analytics
+        </h2>
+        <p class="subtitle" style="margin-bottom: 20px">
+          Check clicks on any Short URL
+        </p>
+
+        <form id="analyticsForm">
+          <div class="form-group">
+            <label for="shortIDInput">Enter Short ID:</label>
+            <input
+              type="text"
+              id="shortIDInput"
+              placeholder="e.g., AvGBqgvNj"
+              required
+            />
+          </div>
+
+          <button
+            type="submit"
+            style="
+              background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            "
+          >
+            Get Analytics
+          </button>
+
+          <div class="loading" id="analyticsLoading">
+            <div class="spinner"></div>
+          </div>
+
+          <div class="error-message" id="analyticsError"></div>
+        </form>
+
+        <!-- Analytics Results -->
+        <div
+          id="analyticsResults"
+          style="
+            display: none;
+            margin-top: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+          "
+        >
+          <div style="margin-bottom: 20px">
+            <p style="color: #666; font-size: 0.9em; margin-bottom: 5px">
+              Short ID:
+            </p>
+            <p
+              id="analyticsShortID"
+              style="color: #667eea; font-weight: 600; font-size: 1.1em"
+            ></p>
+          </div>
+
+          <div style="margin-bottom: 20px">
+            <p style="color: #666; font-size: 0.9em; margin-bottom: 5px">
+              Original URL:
+            </p>
+            <p
+              id="analyticsUrl"
+              style="
+                color: #333;
+                font-weight: 500;
+                word-break: break-all;
+                font-size: 0.95em;
+              "
+            ></p>
+          </div>
+
+          <div
+            style="
+              display: grid;
+              grid-template-columns: 1fr 1fr;
+              gap: 15px;
+              margin-bottom: 20px;
+            "
+          >
+            <div
+              style="
+                background: white;
+                padding: 15px;
+                border-radius: 8px;
+                text-align: center;
+              "
+            >
+              <p style="color: #999; font-size: 0.85em; margin-bottom: 5px">
+                Total Clicks
+              </p>
+              <p
+                id="totalClicks"
+                style="color: #667eea; font-size: 2em; font-weight: bold"
+              >
+                0
+              </p>
+            </div>
+            <div
+              style="
+                background: white;
+                padding: 15px;
+                border-radius: 8px;
+                text-align: center;
+              "
+            >
+              <p style="color: #999; font-size: 0.85em; margin-bottom: 5px">
+                Created Date
+              </p>
+              <p id="createdDate" style="color: #333; font-size: 0.95em">-</p>
+            </div>
+          </div>
+
+          <!-- Click History Timeline -->
+          <div>
+            <h3 style="color: #333; margin-bottom: 15px; font-size: 1.2em">
+              📈 Click History:
+            </h3>
+            <div
+              id="clickHistoryContainer"
+              style="max-height: 300px; overflow-y: auto"
+            >
+              <div
+                id="clickHistoryEmpty"
+                style="text-align: center; color: #999; padding: 20px"
+              >
+                No clicks yet
+              </div>
+              <div id="clickHistoryList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- All URLs List Section -->
+      <div
+        style="margin-top: 40px; padding-top: 40px; border-top: 2px solid #eee"
+      >
+        <h2
+          style="
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+          "
+        >
+          📋 All Short URLs
+        </h2>
+        <p class="subtitle" style="margin-bottom: 20px">
+          View all URLs in your database
+        </p>
+
+        <button
+          id="loadUrlsBtn"
+          style="
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            margin-bottom: 20px;
+          "
+        >
+          Load All URLs
+        </button>
+
+        <div class="loading" id="urlsLoading">
+          <div class="spinner"></div>
+        </div>
+
+        <div class="error-message" id="urlsError"></div>
+
+        <!-- URLs Table/List -->
+        <div id="urlsContainer" style="display: none">
+          <div style="overflow-x: auto">
+            <table
+              style="width: 100%; border-collapse: collapse; margin-top: 15px"
+            >
+              <thead>
+                <tr style="background: #f5f5f5; border-bottom: 2px solid #ddd">
+                  <th
+                    style="
+                      padding: 12px;
+                      text-align: left;
+                      color: #333;
+                      font-weight: 600;
+                    "
+                  >
+                    Short ID
+                  </th>
+                  <th
+                    style="
+                      padding: 12px;
+                      text-align: left;
+                      color: #333;
+                      font-weight: 600;
+                    "
+                  >
+                    Original URL
+                  </th>
+                  <th
+                    style="
+                      padding: 12px;
+                      text-align: center;
+                      color: #333;
+                      font-weight: 600;
+                    "
+                  >
+                    Clicks
+                  </th>
+                  <th
+                    style="
+                      padding: 12px;
+                      text-align: center;
+                      color: #333;
+                      font-weight: 600;
+                    "
+                  >
+                    Action
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="urlsTableBody"></tbody>
+            </table>
+          </div>
+          <div
+            id="emptyUrlsList"
+            style="
+              text-align: center;
+              color: #999;
+              padding: 30px;
+              display: none;
+            "
+          >
+            <p>No URLs found in database</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Commented out forEach function for future use -->
+    <!-- 
+    <%  urls.forEach(url => {
+        %>
+        <li><%= url.shortID%></li>
+    <% }) %>
+    -->
+
+    <script>
+      const form = document.getElementById("urlForm");
+      const loading = document.getElementById("loading");
+      const errorMessage = document.getElementById("errorMessage");
+      const successMessage = document.getElementById("successMessage");
+      const resultSection = document.getElementById("resultSection");
+      const shortUrlLink = document.getElementById("shortUrlLink");
+
+      // Analytics Variables
+      const analyticsForm = document.getElementById("analyticsForm");
+      const analyticsLoading = document.getElementById("analyticsLoading");
+      const analyticsError = document.getElementById("analyticsError");
+      const analyticsResults = document.getElementById("analyticsResults");
+
+      // URLs List Variables
+      const loadUrlsBtn = document.getElementById("loadUrlsBtn");
+      const urlsLoading = document.getElementById("urlsLoading");
+      const urlsError = document.getElementById("urlsError");
+      const urlsContainer = document.getElementById("urlsContainer");
+      const urlsTableBody = document.getElementById("urlsTableBody");
+      const emptyUrlsList = document.getElementById("emptyUrlsList");
+
+      // Load all URLs
+      loadUrlsBtn.addEventListener("click", async () => {
+        urlsError.classList.remove("show");
+        urlsContainer.style.display = "none";
+        urlsLoading.classList.add("show");
+
+        try {
+          const response = await fetch("/api/urls");
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Failed to load URLs");
+          }
+
+          displayUrlsList(data.urls);
+          urlsContainer.style.display = "block";
+        } catch (error) {
+          urlsError.textContent = "✗ " + error.message;
+          urlsError.classList.add("show");
+        } finally {
+          urlsLoading.classList.remove("show");
+        }
+      });
+
+      function displayUrlsList(urls) {
+        urlsTableBody.innerHTML = "";
+
+        if (!urls || urls.length === 0) {
+          emptyUrlsList.style.display = "block";
+          return;
+        }
+
+        emptyUrlsList.style.display = "none";
+
+        urls.forEach((url, index) => {
+          const row = document.createElement("tr");
+          row.style.cssText = `
+            border-bottom: 1px solid #eee;
+            transition: all 0.3s ease;
+          `;
+          row.onmouseover = () => (row.style.backgroundColor = "#f9f9f9");
+          row.onmouseout = () => (row.style.backgroundColor = "transparent");
+
+          const shortIdCell = document.createElement("td");
+          shortIdCell.style.padding = "12px";
+          shortIdCell.innerHTML = `
+            <span style="background: #e8f4f8; color: #667eea; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-family: monospace;">
+              ${url.shortID}
+            </span>
+          `;
+
+          const urlCell = document.createElement("td");
+          urlCell.style.padding = "12px";
+          urlCell.style.wordBreak = "break-all";
+          urlCell.innerHTML = `
+            <a href="${
+              url.redirectURL
+            }" target="_blank" style="color: #667eea; text-decoration: none; font-size: 0.9em;">
+              ${truncateUrl(url.redirectURL, 40)}
+            </a>
+          `;
+
+          const clicksCell = document.createElement("td");
+          clicksCell.style.padding = "12px";
+          clicksCell.style.textAlign = "center";
+          clicksCell.innerHTML = `
+            <span style="background: #e8f8e8; color: #27ae60; padding: 4px 8px; border-radius: 4px; font-weight: 600;">
+              ${url.visithistory.length}
+            </span>
+          `;
+
+          const actionCell = document.createElement("td");
+          actionCell.style.padding = "12px";
+          actionCell.style.textAlign = "center";
+          actionCell.innerHTML = `
+            <button onclick="showUrlDetails('${url.shortID}')" style="
+              background: #667eea;
+              color: white;
+              border: none;
+              padding: 6px 12px;
+              border-radius: 4px;
+              cursor: pointer;
+              font-size: 0.85em;
+              transition: all 0.3s ease;
+            " onmouseover="this.style.background='#764ba2'" onmouseout="this.style.background='#667eea'">
+              View
+            </button>
+          `;
+
+          row.appendChild(shortIdCell);
+          row.appendChild(urlCell);
+          row.appendChild(clicksCell);
+          row.appendChild(actionCell);
+          urlsTableBody.appendChild(row);
+        });
+      }
+
+      function truncateUrl(url, maxLength) {
+        return url.length > maxLength
+          ? url.substring(0, maxLength) + "..."
+          : url;
+      }
+
+      function showUrlDetails(shortID) {
+        // Scroll to analytics section
+        document
+          .getElementById("analyticsForm")
+          .scrollIntoView({ behavior: "smooth" });
+        // Auto-fill and submit
+        document.getElementById("shortIDInput").value = shortID;
+        document
+          .getElementById("analyticsForm")
+          .dispatchEvent(new Event("submit"));
+      }
+
+      // Load all URLs
+      loadUrlsBtn.addEventListener("click", async () => {
+        urlsError.classList.remove("show");
+        urlsContainer.style.display = "none";
+        urlsLoading.classList.add("show");
+
+        try {
+          const response = await fetch("/api/urls");
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Failed to load URLs");
+          }
+
+          displayUrlsList(data.urls);
+          urlsContainer.style.display = "block";
+        } catch (error) {
+          urlsError.textContent = "✗ " + error.message;
+          urlsError.classList.add("show");
+        } finally {
+          urlsLoading.classList.remove("show");
+        }
+      });
+
+      function displayUrlsList(urls) {
+        urlsTableBody.innerHTML = "";
+
+        if (!urls || urls.length === 0) {
+          emptyUrlsList.style.display = "block";
+          return;
+        }
+
+        emptyUrlsList.style.display = "none";
+
+        urls.forEach((url, index) => {
+          const row = document.createElement("tr");
+          row.style.cssText = `
+            border-bottom: 1px solid #eee;
+            transition: all 0.3s ease;
+          `;
+          row.onmouseover = () => (row.style.backgroundColor = "#f9f9f9");
+          row.onmouseout = () => (row.style.backgroundColor = "transparent");
+
+          const shortIdCell = document.createElement("td");
+          shortIdCell.style.padding = "12px";
+          shortIdCell.innerHTML = `
+            <span style="background: #e8f4f8; color: #667eea; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-family: monospace;">
+              ${url.shortID}
+            </span>
+          `;
+
+          const urlCell = document.createElement("td");
+          urlCell.style.padding = "12px";
+          urlCell.style.wordBreak = "break-all";
+          urlCell.innerHTML = `
+            <a href="${
+              url.redirectURL
+            }" target="_blank" style="color: #667eea; text-decoration: none; font-size: 0.9em;">
+              ${truncateUrl(url.redirectURL, 40)}
+            </a>
+          `;
+
+          const clicksCell = document.createElement("td");
+          clicksCell.style.padding = "12px";
+          clicksCell.style.textAlign = "center";
+          clicksCell.innerHTML = `
+            <span style="background: #e8f8e8; color: #27ae60; padding: 4px 8px; border-radius: 4px; font-weight: 600;">
+              ${url.visithistory.length}
+            </span>
+          `;
+
+          const actionCell = document.createElement("td");
+          actionCell.style.padding = "12px";
+          actionCell.style.textAlign = "center";
+          actionCell.innerHTML = `
+            <button onclick="showUrlDetails('${url.shortID}')" style="
+              background: #667eea;
+              color: white;
+              border: none;
+              padding: 6px 12px;
+              border-radius: 4px;
+              cursor: pointer;
+              font-size: 0.85em;
+              transition: all 0.3s ease;
+            " onmouseover="this.style.background='#764ba2'" onmouseout="this.style.background='#667eea'">
+              View
+            </button>
+          `;
+
+          row.appendChild(shortIdCell);
+          row.appendChild(urlCell);
+          row.appendChild(clicksCell);
+          row.appendChild(actionCell);
+          urlsTableBody.appendChild(row);
+        });
+      }
+
+      function truncateUrl(url, maxLength) {
+        return url.length > maxLength
+          ? url.substring(0, maxLength) + "..."
+          : url;
+      }
+
+      function showUrlDetails(shortID) {
+        // Scroll to analytics section
+        document
+          .getElementById("analyticsForm")
+          .scrollIntoView({ behavior: "smooth" });
+        // Auto-fill and submit
+        document.getElementById("shortIDInput").value = shortID;
+        document
+          .getElementById("analyticsForm")
+          .dispatchEvent(new Event("submit"));
+      }
+
+      // URL Shortening Form
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const longUrl = document.getElementById("longUrl").value;
+
+        // Reset messages
+        errorMessage.classList.remove("show");
+        successMessage.classList.remove("show");
+        resultSection.classList.remove("show");
+
+        // Show loading
+        loading.classList.add("show");
+
+        try {
+          const response = await fetch("/url", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ url: longUrl }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Failed to shorten URL");
+          }
+
+          // Show result
+          const shortUrl = `http://localhost:8000/${data.id}`;
+          shortUrlLink.href = shortUrl;
+          shortUrlLink.textContent = shortUrl;
+          resultSection.classList.add("show");
+          successMessage.textContent = "✓ URL shortened successfully!";
+          successMessage.classList.add("show");
+
+          // Clear input
+          document.getElementById("longUrl").value = "";
+        } catch (error) {
+          errorMessage.textContent = "✗ " + error.message;
+          errorMessage.classList.add("show");
+        } finally {
+          loading.classList.remove("show");
+        }
+      });
+
+      // Analytics Form
+      analyticsForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const shortID = document.getElementById("shortIDInput").value.trim();
+
+        // Reset
+        analyticsError.classList.remove("show");
+        analyticsResults.style.display = "none";
+        analyticsLoading.classList.add("show");
+
+        try {
+          const response = await fetch(`/url/analytics/${shortID}`);
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Failed to fetch analytics");
+          }
+
+          // Display results
+          displayAnalytics(data, shortID);
+          analyticsResults.style.display = "block";
+        } catch (error) {
+          analyticsError.textContent = "✗ " + error.message;
+          analyticsError.classList.add("show");
+        } finally {
+          analyticsLoading.classList.remove("show");
+        }
+      });
+
+      function displayAnalytics(data, shortID) {
+        document.getElementById("analyticsShortID").textContent = shortID;
+        document.getElementById("analyticsUrl").textContent =
+          data.redirectURL || "N/A";
+        document.getElementById("totalClicks").textContent = data.totalClicks;
+        document.getElementById("createdDate").textContent = new Date(
+          data.createdAt
+        ).toLocaleDateString();
+
+        const clickHistoryList = document.getElementById("clickHistoryList");
+        const clickHistoryEmpty = document.getElementById("clickHistoryEmpty");
+
+        clickHistoryList.innerHTML = "";
+
+        if (data.analytics && data.analytics.length > 0) {
+          clickHistoryEmpty.style.display = "none";
+          data.analytics.forEach((click, index) => {
+            const clickDate = new Date(click.timestamp).toLocaleString();
+            const clickElement = document.createElement("div");
+            clickElement.style.cssText = `
+              background: white;
+              padding: 12px;
+              margin-bottom: 8px;
+              border-left: 4px solid #667eea;
+              border-radius: 6px;
+            `;
+            clickElement.innerHTML = `
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span style="color: #999; font-size: 0.85em;">#${
+                  index + 1
+                }</span>
+                <span style="color: #333; font-size: 0.9em;">${clickDate}</span>
+              </div>
+            `;
+            clickHistoryList.appendChild(clickElement);
+          });
+        } else {
+          clickHistoryEmpty.style.display = "block";
+        }
+      }
+
+      function copyToClipboard() {
+        const text = shortUrlLink.textContent;
+        navigator.clipboard.writeText(text).then(() => {
+          const btn = event.target;
+          const originalText = btn.textContent;
+          btn.textContent = "✓ Copied!";
+          setTimeout(() => {
+            btn.textContent = originalText;
+          }, 2000);
+        });
+      }
+    </script>
+  </body>
+</html>
